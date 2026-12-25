@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11151b">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reddit Lookup">
+<title>Reddit Lookup</title>
+<meta name="description" content="Quickly open Reddit's public author searches and view publicly indexed archive records.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="icon" href="./icon.png">
+<style>
+:root{color-scheme:dark;--bg:#11151b;--panel:#1a2029;--panel2:#222a35;--line:#303947;--text:#f1f4f9;--muted:#a5afbe;--accent:#ff784a;--accent-bg:#482b25;--radius:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.5}
+main{max-width:680px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:12px;margin:0 0 25px}
+.brand{display:grid;place-items:center;border-radius:14px;width:47px;height:47px;flex:none;background:var(--accent);color:#11151b;font-weight:900;font-size:22px;letter-spacing:-2px}
+h1{font-size:24px;line-height:1.15;letter-spacing:-.65px;margin:0;font-weight:750}
+header p{color:var(--muted);font-size:13px;margin:3px 0 0}
+h2{font-size:16px;margin:0;letter-spacing:-.2px}
+h3{font-size:15px;margin:0}
+section{margin-top:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:17px}
+label{display:block;font-size:14px;font-weight:650;margin-bottom:8px}
+.searchrow{display:flex;gap:8px;align-items:stretch}
+.inputwrap{position:relative;display:flex;align-items:center;background:#11151b;border:1px solid #3b4656;border-radius:12px;flex:1;min-width:0;overflow:hidden}
+.prefix{color:var(--muted);padding-left:14px;font-size:17px;user-select:none}
+input{color:var(--text);background:transparent;border:0;outline:0;min-width:0;width:100%;font:inherit;padding:14px 12px 14px 5px}
+.inputwrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px #ff784a40}
+button,.action{min-height:46px;touch-action:manipulation;font:inherit;font-weight:650;border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px}
+.primary{background:var(--accent);color:#181311;border-color:var(--accent);font-weight:750;padding:10px 19px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button:active,.action:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+.hint,.muted{font-size:13px;color:var(--muted)}
+.hint{margin:10px 0 0}
+.error{color:#ffb5a6}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.clear{background:none;color:var(--muted);border:0;min-height:44px;padding:8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:6px 11px;min-height:42px;border-radius:999px;max-width:100%;overflow-wrap:anywhere}
+.chip[aria-pressed="true"]{background:var(--accent-bg);color:#ffc1ac;border-color:#ac5c43}
+.live{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action{background:var(--panel2);border:1px solid var(--line);color:var(--text);min-height:60px;flex-direction:column;gap:0;line-height:1.4;padding:9px 8px}
+.action strong{font-size:15px}
+.action span{font-size:12px;color:var(--muted)}
+.action:hover{border-color:var(--accent)}
+.action[aria-disabled=true]{pointer-events:none;opacity:.45}
+.handle{color:var(--accent);font-weight:700;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;margin:12px 0}
+.stat{background:var(--panel2);border-radius:12px;padding:12px;min-width:0}
+.stat strong{display:block;font-size:23px;line-height:1.3;letter-spacing:-.5px;overflow-wrap:anywhere}
+.stat .range{font-size:14px;letter-spacing:0;line-height:1.45}
+.stat span{font-size:12px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:9px 0 0}
+.status{border:1px solid var(--line);border-radius:12px;background:#161b23;color:var(--muted);font-size:14px;padding:13px;margin-top:12px;overflow-wrap:anywhere}
+.status.loading::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid #68707d;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;background:#10151b;border:1px solid var(--line);border-radius:13px}
+.tab{background:transparent;border:0;color:var(--muted)}
+.tab[aria-selected=true]{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px #0005}
+.results{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.item{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;overflow:hidden}
+.itemmeta{display:flex;flex-wrap:wrap;gap:5px 9px;align-items:baseline;color:var(--muted);font-size:12px;margin-bottom:8px}
+.sub{color:#ffc0a9;font-weight:700}
+.itemtext{margin:0;color:var(--text);overflow-wrap:anywhere;white-space:pre-wrap;font-size:15px}
+.snippet{color:#d3dbe5;font-size:14px;margin:7px 0 0}
+.removed{background:#482c29;border:1px solid #7a4d45;color:#ffc5b7;border-radius:6px;padding:1px 6px;font-size:11px}
+.permalink{color:var(--muted);display:inline-flex;align-items:center;min-height:44px;font-size:13px;text-decoration:none}
+.permalink:hover{color:var(--text)}
+.resultcount{font-size:13px;color:var(--muted);margin:11px 0 0}
+footer{margin-top:28px;padding-top:15px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+footer a{color:#ffc0a9}
+@media(min-width:600px){main{padding-top:40px}.card{padding:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><img class="brand" src="./icon.png" alt="" width="47" height="47"><div><h1>Reddit Lookup</h1><p>Public author search</p></div></header>
+<form class="card" id="lookup" novalidate>
+<label for="username">Reddit username</label>
+<div class="searchrow"><div class="inputwrap"><span class="prefix" aria-hidden="true">u/</span><input id="username" name="username" type="text" placeholder="username" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" inputmode="text" maxlength="100" required aria-describedby="hint"></div><button class="primary" type="submit">Lookup</button></div>
+<p id="hint" class="hint" aria-live="polite">Enter a handle or paste u/username.</p>
+</form>
+<section id="recentSection" hidden aria-label="Recent lookups">
+<div class="section-head"><h2>Recent lookups</h2><button id="clearRecent" class="clear" type="button">Clear</button></div>
+<div id="recent" class="pills"></div>
+</section>
+<section aria-label="Live Reddit search">
+<div class="section-head"><h2>Live Reddit</h2><span id="activeHandle" class="handle"></span></div>
+<div class="live">
+<a id="livePosts" class="action" aria-disabled="true" target="_blank" rel="noopener noreferrer"><strong>Posts ↗</strong><span>Newest first</span></a>
+<a id="liveComments" class="action" aria-disabled="true" target="_blank" rel="noopener noreferrer"><strong>Comments ↗</strong><span>Newest first</span></a>
+</div>
+<p class="note">Opens Reddit's own public search, with no API key or cross-origin Reddit request.</p>
+</section>
+<section id="archive" hidden aria-labelledby="archiveTitle">
+<div class="section-head"><h2 id="archiveTitle">Archived / Deleted History</h2><a class="hint" href="https://pullpush.io/" target="_blank" rel="noopener noreferrer">PullPush ↗</a></div>
+<div class="card">
+<h3>Moderator summary</h3>
+<div class="stats"><div class="stat"><strong id="total">—</strong><span>Indexed items found</span></div><div class="stat"><strong class="range" id="dateRange">—</strong><span>Date range</span></div></div>
+<div id="topSubSection" hidden><h3>Top subreddits</h3><div class="pills" id="topSubs" style="margin-top:9px"></div></div>
+<p class="note">Third-party archive snapshots, not a complete or live history. Limited to the latest 50 posts and 50 comments returned by PullPush. Deletion markers reflect the archive, not current Reddit status.</p>
+<div id="status" class="status" role="status" aria-live="polite" hidden></div>
+<button id="retry" type="button" hidden style="margin-top:8px">Retry archive</button>
+</div>
+<div id="itemsSection" style="margin-top:14px" hidden>
+<div class="tabs" role="tablist" aria-label="Archive results"><button class="tab" id="postsTab" role="tab" aria-selected="true" aria-controls="itemsPanel" type="button">Posts (0)</button><button class="tab" id="commentsTab" role="tab" aria-selected="false" aria-controls="itemsPanel" type="button">Comments (0)</button></div>
+<div id="itemsPanel" role="tabpanel" aria-labelledby="postsTab">
+<p id="resultCount" class="resultcount" aria-live="polite"></p>
+<div id="results" class="results"></div>
+</div>
+</div>
+</section>
+<footer>Lookup history stays on this device. Opening searches sends the username to Reddit; archive requests send it to PullPush. Neither service is controlled by this app.</footer>
+</main>
+<script>
+'use strict';
+// Data helpers are deliberately independent of the DOM for reuse in a future userscript.
+const RedditLookup = (() => {
+  const API = 'https://api.pullpush.io/reddit/search/';
+  const REDDIT = 'https://www.reddit.com';
+  const MAX_ITEMS = 50;
+  const STORAGE_KEY = 'reddit-lookup-recent-v1';
+  function normalizeUsername(raw) {
+    return String(raw || '').trim().replace(/^(?:(?:\/?u\/)|@)+/i, '').trim();
+  }
+  function validUsername(name) {
+    return /^[A-Za-z0-9_-]{1,20}$/.test(name);
+  }
+  function liveUrl(name, type) {
+    return REDDIT + '/search/?q=' + encodeURIComponent('author:' + name) + '&type=' + (type === 'comment' ? 'comment' : 'link') + '&sort=new';
+  }
+  function archiveUrl(name, type) {
+    return API + (type === 'comments' ? 'comment' : 'submission') + '/?author=' + encodeURIComponent(name) + '&size=' + MAX_ITEMS + '&sort=desc';
+  }
+  function safePermalink(item) {
+    const path = typeof item.permalink === 'string' ? item.permalink : '';
+    try {
+      const url = new URL(path, REDDIT);
+      if (path && url.origin === REDDIT && /^\/r\/[A-Za-z0-9_]+\/comments\//.test(url.pathname)) return url.href;
+    } catch (_) {}
+    if (item.kind === 'posts' && /^[a-z0-9]+$/i.test(item.id)) return REDDIT + '/comments/' + item.id + '/';
+    const parent = String(item.link_id || '').replace(/^t3_/, '');
+    if (item.kind === 'comments' && /^[a-z0-9]+$/i.test(parent) && /^[a-z0-9]+$/i.test(item.id)) {
+      return REDDIT + '/comments/' + parent + '/_/' + item.id + '/';
+    }
+    return null;
+  }
+  function cleanItem(raw, kind, name) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (typeof raw.author !== 'string' || raw.author.toLowerCase() !== name.toLowerCase()) return null;
+    const timestamp = Number(raw.created_utc);
+    const title = typeof raw.title === 'string' ? raw.title : '';
+    const body = typeof (kind === 'posts' ? raw.selftext : raw.body) === 'string' ? (kind === 'posts' ? raw.selftext : raw.body) : '';
+    const marks = [];
+    for (const mark of ['[deleted]', '[removed]']) {
+      if (title.trim().toLowerCase() === mark || body.trim().toLowerCase() === mark) marks.push(mark);
+    }
+    if (raw.removed_by_category && !marks.includes('[removed]')) marks.push('[removed]');
+    const item = {kind, id: String(raw.id || ''), link_id: raw.link_id, permalink: raw.permalink,
+      subreddit: typeof raw.subreddit === 'string' ? raw.subreddit : 'unknown',
+      timestamp: Number.isFinite(timestamp) && timestamp > 0 && timestamp < 1e11 ? timestamp : 0,
+      title, body, marks};
+    item.url = safePermalink(item);
+    return item;
+  }
+  async function fetchArchive(name, kind, fetcher = fetch) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetcher(archiveUrl(name, kind), {signal: controller.signal, credentials: 'omit', cache: 'no-store', headers: {Accept: 'application/json'}});
+      if (!response.ok) throw new Error(response.status === 429 ? 'Rate limited — try again later.' : 'HTTP ' + response.status);
+      const json = await response.json();
+      if (!json || !Array.isArray(json.data)) throw new Error('Unexpected archive response.');
+      const seen = new Set();
+      return json.data.map(raw => cleanItem(raw, kind, name)).filter(item => {
+        if (!item || (item.id && seen.has(item.id))) return false;
+        if (item.id) seen.add(item.id);
+        return true;
+      }).sort((a,b) => b.timestamp - a.timestamp).slice(0, MAX_ITEMS);
+    } catch (error) {
+      if (error && error.name === 'AbortError') throw new Error('Request timed out.');
+      if (error instanceof TypeError) throw new Error('Network or browser access error.');
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function summary(items) {
+    const dates = items.map(x => x.timestamp).filter(Boolean);
+    const counts = new Map();
+    items.forEach(x => counts.set(x.subreddit, (counts.get(x.subreddit) || 0) + 1));
+    return {total: items.length, first: dates.length ? Math.min(...dates) : 0,
+      last: dates.length ? Math.max(...dates) : 0,
+      subreddits: [...counts.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]))};
+  }
+  function getRecent() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(data) ? data.filter(x => typeof x === 'string' && validUsername(x)).slice(0, 10) : [];
+    } catch (_) { return []; }
+  }
+  function saveRecent(name) {
+    const values = [name, ...getRecent().filter(x => x.toLowerCase() !== name.toLowerCase())].slice(0, 10);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(values)); } catch (_) {}
+    return values;
+  }
+  function clearRecent() { try { localStorage.removeItem(STORAGE_KEY); } catch (_) {} }
+  return {normalizeUsername, validUsername, liveUrl, archiveUrl, safePermalink, cleanItem, fetchArchive, summary, getRecent, saveRecent, clearRecent};
+})();
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const state = {name:'', tab:'posts', sub:null, items:{posts:[], comments:[]}, errors:{}, sequence:0};
+  let recent = RedditLookup.getRecent();
+  const dateFormat = new Intl.DateTimeFormat('en-US', {year:'numeric',month:'short',day:'numeric'});
+  const date = seconds => seconds ? dateFormat.format(new Date(seconds * 1000)) : 'Unknown date';
+  const elem = (tag, className, value) => {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (value !== undefined) e.textContent = value;
+    return e;
+  };
+  function clip(value, length) {
+    const text = value.trim();
+    return text.length > length ? text.slice(0,length).trimEnd() + '…' : text;
+  }
+  function renderRecent() {
+    $('recent').replaceChildren();
+    $('recentSection').hidden = recent.length === 0;
+    recent.forEach(name => {
+      const button = elem('button','chip', 'u/' + name);
+      button.type = 'button';
+      button.addEventListener('click', () => lookup(name));
+      $('recent').append(button);
+    });
+  }
+  function status(message, loading = false) {
+    $('status').hidden = !message;
+    $('status').textContent = message;
+    $('status').classList.toggle('loading', loading);
+  }
+  function renderSummary() {
+    const s = RedditLookup.summary([...state.items.posts, ...state.items.comments]);
+    $('total').textContent = s.total;
+    $('dateRange').textContent = s.first ? (s.first === s.last ? date(s.first) : date(s.first) + ' – ' + date(s.last)) : '—';
+    $('topSubs').replaceChildren();
+    $('topSubSection').hidden = !s.subreddits.length;
+    const subs = [[null,s.total], ...s.subreddits.slice(0,8)];
+    if (state.sub && !subs.some(p => p[0] === state.sub)) subs.push(s.subreddits.find(p => p[0] === state.sub));
+    subs.filter(Boolean).forEach(([sub,count]) => {
+      const pill = elem('button','chip',(sub ? 'r/' + sub : 'All') + ' · ' + count);
+      pill.type = 'button';
+      pill.setAttribute('aria-pressed', String(sub === state.sub));
+      pill.addEventListener('click', () => { state.sub = state.sub === sub ? null : sub; renderSummary(); renderItems(); });
+      $('topSubs').append(pill);
+    });
+  }
+  function renderItems() {
+    for (const kind of ['posts','comments']) {
+      const tab = $(kind + 'Tab');
+      tab.textContent = (kind === 'posts' ? 'Posts' : 'Comments') + ' (' + state.items[kind].length + ')';
+      tab.setAttribute('aria-selected', String(state.tab === kind));
+      tab.tabIndex = state.tab === kind ? 0 : -1;
+    }
+    $('itemsPanel').setAttribute('aria-labelledby',state.tab + 'Tab');
+    const items = state.items[state.tab].filter(x => !state.sub || x.subreddit === state.sub);
+    $('resultCount').textContent = items.length + ' ' + (state.tab === 'posts' ? (items.length === 1 ? 'post' : 'posts') : (items.length === 1 ? 'comment' : 'comments')) + (state.sub ? ' in r/' + state.sub : '');
+    $('results').replaceChildren();
+    if (!items.length) {
+      $('results').append(elem('div','status',state.errors[state.tab] ? 'Archive unavailable: ' + state.errors[state.tab] : 'No matching items were returned.'));
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    items.forEach(item => {
+      const card = elem('article','item');
+      const meta = elem('div','itemmeta');
+      meta.append(elem('span','sub','r/' + item.subreddit), elem('time','',date(item.timestamp)));
+      item.marks.forEach(mark => meta.append(elem('span','removed',mark)));
+      card.append(meta);
+      if (item.kind === 'posts') {
+        card.append(elem('h3','itemtext',clip(item.title || '(No title)',500)));
+        if (item.body && !item.marks.includes(item.body.trim().toLowerCase())) card.append(elem('p','itemtext snippet',clip(item.body,320)));
+      } else card.append(elem('p','itemtext',clip(item.body || '(No text returned)',500)));
+      if (item.url) {
+        const link = elem('a','permalink','Open on Reddit ↗');
+        link.href = item.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        card.append(link);
+      }
+      fragment.append(card);
+    });
+    $('results').append(fragment);
+  }
+  async function loadArchive(name) {
+    const seq = ++state.sequence;
+    state.items = {posts:[],comments:[]}; state.errors = {}; state.sub = null; state.tab = 'posts';
+    $('archive').hidden = false; $('itemsSection').hidden = true; $('retry').hidden = true;
+    $('total').textContent = '—'; $('dateRange').textContent = '—'; $('topSubSection').hidden = true;
+    status('Searching public archive…',true);
+    const results = await Promise.allSettled(['posts','comments'].map(kind => RedditLookup.fetchArchive(name,kind)));
+    if (seq !== state.sequence) return;
+    ['posts','comments'].forEach((kind,i) => {
+      if (results[i].status === 'fulfilled') state.items[kind] = results[i].value;
+      else state.errors[kind] = results[i].reason?.message || 'Archive request failed.';
+    });
+    const errors = Object.entries(state.errors);
+    const total = state.items.posts.length + state.items.comments.length;
+    if (errors.length) {
+      status(errors.map(([kind,error]) => (kind === 'posts' ? 'Posts' : 'Comments') + ': ' + error).join(' ') + ' Live Reddit links still work.');
+      $('retry').hidden = false;
+    } else if (!total) status('No indexed items returned. This does not establish that the user has no activity.');
+    else status('');
+    renderSummary();
+    if (errors.length === 2) { $('total').textContent = '—'; }
+    if (errors.length === 1 && total === 0) $('total').textContent = '0*';
+    if (errors.length) $('dateRange').title = 'Based only on successful archive requests';
+    else $('dateRange').removeAttribute('title');
+    $('itemsSection').hidden = false;
+    renderItems();
+  }
+  function lookup(raw) {
+    const name = RedditLookup.normalizeUsername(raw);
+    $('username').value = name;
+    if (!RedditLookup.validUsername(name)) {
+      $('hint').textContent = 'Enter a Reddit username: letters, numbers, underscores or hyphens (up to 20 characters).';
+      $('hint').classList.add('error'); $('username').setAttribute('aria-invalid','true'); $('username').focus();
+      return;
+    }
+    $('hint').textContent = 'Search ready. Choose a live result or browse the archive below.';
+    $('hint').classList.remove('error'); $('username').removeAttribute('aria-invalid'); $('username').blur();
+    state.name = name;
+    $('activeHandle').textContent = 'u/' + name;
+    for (const [id,type] of [['livePosts','link'],['liveComments','comment']]) {
+      $(id).href = RedditLookup.liveUrl(name,type); $(id).removeAttribute('aria-disabled');
+    }
+    recent = RedditLookup.saveRecent(name); renderRecent();
+    loadArchive(name);
+  }
+  $('lookup').addEventListener('submit', e => { e.preventDefault(); lookup($('username').value); });
+  $('clearRecent').addEventListener('click', () => { RedditLookup.clearRecent(); recent = []; renderRecent(); });
+  $('retry').addEventListener('click', () => { if (state.name) loadArchive(state.name); });
+  for (const kind of ['posts','comments']) {
+    $(kind+'Tab').addEventListener('click', () => { state.tab = kind; renderItems(); });
+    $(kind+'Tab').addEventListener('keydown', e => {
+      if (['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) {
+        e.preventDefault();
+        state.tab = e.key === 'Home' ? 'posts' : e.key === 'End' ? 'comments' : state.tab === 'posts' ? 'comments' : 'posts';
+        renderItems(); $(state.tab+'Tab').focus();
+      }
+    });
+  }
+  renderRecent();
+})();
+</script>
+</body>
+</html>
